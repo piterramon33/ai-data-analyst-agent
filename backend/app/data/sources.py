@@ -225,10 +225,13 @@ class DuckDBSource(DataSource):
                     writer.register("_incoming", frame)
                     writer.execute(f"CREATE TABLE {quote_ident(name)} AS SELECT * FROM _incoming")
                     writer.unregister("_incoming")
-        except (duckdb.Error, ValueError, OSError) as exc:
+        except Exception as exc:  # parsers raise many types (csv.Error, BadZipFile, ...)
             writer.close()
             db_path.unlink(missing_ok=True)
-            raise DataSourceError(f"Could not load the file: {exc}") from exc
+            if isinstance(exc, DataSourceError):
+                raise
+            detail = str(exc) or type(exc).__name__
+            raise DataSourceError(f"Could not read {path.name}: {detail}") from exc
         writer.close()
         if not used:
             db_path.unlink(missing_ok=True)
