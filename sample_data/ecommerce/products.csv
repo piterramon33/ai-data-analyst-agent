@@ -1,0 +1,34 @@
+product_id,product_name,category,unit_cost,list_price
+P001,Wireless Earbuds,Electronics,35.34,59.0
+P002,Smartwatch,Electronics,119.42,199.0
+P003,Bluetooth Speaker,Electronics,37.54,79.0
+P004,4K Monitor,Electronics,204.37,329.0
+P005,Mechanical Keyboard,Electronics,54.0,119.0
+P006,USB-C Hub,Electronics,25.01,45.0
+P007,Espresso Machine,Home & Kitchen,160.42,249.0
+P008,Air Fryer,Home & Kitchen,82.39,129.0
+P009,Chef Knife Set,Home & Kitchen,55.85,89.0
+P010,Robot Vacuum,Home & Kitchen,174.89,299.0
+P011,Ceramic Cookware Set,Home & Kitchen,77.55,159.0
+P012,Yoga Mat,Sports & Outdoors,23.73,35.0
+P013,Running Shoes,Sports & Outdoors,67.94,120.0
+P014,Camping Tent,Sports & Outdoors,131.1,210.0
+P015,Adjustable Dumbbells,Sports & Outdoors,124.18,249.0
+P016,Insulated Bottle,Sports & Outdoors,15.46,29.0
+P017,Denim Jacket,Fashion,46.47,89.0
+P018,Leather Backpack,Fashion,89.9,149.0
+P019,Wool Sweater,Fashion,45.25,75.0
+P020,Sneakers,Fashion,60.9,95.0
+P021,Sunglasses,Fashion,65.39,129.0
+P022,Vitamin C Serum,Beauty,16.23,32.0
+P023,Hair Dryer,Beauty,61.07,89.0
+P024,Fragrance Set,Beauty,35.42,68.0
+P025,Skincare Kit,Beauty,29.31,54.0
+P026,Data Science Handbook,Books,21.39,45.0
+P027,Mystery Novel Box Set,Books,18.71,39.0
+P028,Cookbook,Books,18.92,29.0
+P029,Children's Picture Book,Books,10.25,15.0
+P030,Building Blocks Set,Toys & Games,47.74,69.0
+P031,Board Game,Toys & Games,25.83,39.0
+P032,RC Car,Toys & Games,43.59,79.0
+P033,Puzzle 1000pc,Toys & Games,13.83,22.0
