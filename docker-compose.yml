@@ -1,0 +1,35 @@
+# docker compose up --build
+# Then open http://localhost:3000 (API and docs at http://localhost:8000/docs).
+# Settings come from .env (copy .env.example). Without an API key the app runs in
+# demo mode with the offline fake provider.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/backend/var
+    ports:
+      - "8000:8000"
+    volumes:
+      - analyst-data:/app/backend/var
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  analyst-data:
