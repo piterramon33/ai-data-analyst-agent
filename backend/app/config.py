@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_provider: str = "anthropic"
     llm_model: str = ""
     llm_max_tokens: int = 16000
+    # Use the offline fake provider (with a visible notice) when the key is missing.
+    llm_fallback_to_fake: bool = True
     anthropic_api_key: str = ""
     anthropic_effort: str = "medium"
     anthropic_refusal_fallback: str = "default"
