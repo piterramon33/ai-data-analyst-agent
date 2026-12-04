@@ -100,6 +100,9 @@ async def test_fake_provider_python_question_uses_the_sandbox(
     assert done["stop_reason"] == "end_turn", done
     assert done["artifacts"]["python"]
     assert done["artifacts"]["chart"]["data"][0]["type"] == "histogram"
+    # The Table tab shows the Python summary, not the raw rows behind the histogram.
+    assert done["artifacts"]["table"]["columns"][0] != "revenue"
+    assert done["artifacts"]["table"]["row_count"] < 20
 
 
 async def test_step_limit_forces_a_final_answer(

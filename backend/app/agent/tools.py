@@ -261,6 +261,9 @@ ChartType = Literal["bar", "line", "area", "scatter", "pie", "histogram", "box"]
 
 # Series colours, matched to the UI. plotly.express writes them into each trace.
 CHART_COLORS = ["#1d4e89", "#d08c1f", "#2f6b55", "#a2463a", "#6a5a9e", "#3f8fa3", "#7d8b3a"]
+# Charts may plot more rows than a query returns (a histogram of every order), but the
+# figure goes to the browser as JSON, so it stays bounded.
+CHART_ROW_LIMIT = 10_000
 
 
 class MakeChartArgs(BaseModel):
@@ -287,7 +290,9 @@ class MakeChart(Tool):
     def run(self, args: MakeChartArgs, ctx: ToolContext) -> ToolOutput:
         import plotly.express as px
 
-        sql, result = run_guarded_query(ctx, args.sql)
+        sql, result = run_guarded_query(
+            ctx, args.sql, max(ctx.settings.sql_row_limit, CHART_ROW_LIMIT)
+        )
         frame = result.to_frame()
         needed = [c for c in (args.x, args.y, args.color) if c]
         missing = [c for c in needed if c not in frame.columns]
@@ -319,13 +324,18 @@ class MakeChart(Tool):
         fig.update_layout(template="plotly_white", margin={"l": 40, "r": 20, "t": 60, "b": 40})
         figure = json.loads(fig.to_json())
         figure["layout"].pop("template", None)  # the UI applies its own theme
+        cut = " (cut at the chart row limit)" if result.truncated else ""
         return ToolOutput(
             ok=True,
             content=json.dumps(
-                {"chart": f"{kind} chart created from {result.row_count} rows", "columns": needed}
+                {
+                    "chart": f"{kind} chart created from {result.row_count} rows{cut}",
+                    "columns": needed,
+                }
             ),
-            summary=f"{kind} chart from {result.row_count} rows",
-            artifacts={"sql": sql, "chart": figure, "table": table_artifact(result)},
+            summary=f"{kind} chart from {result.row_count:,} rows{cut}",
+            # The chart's data fills the Table tab only if no query or Python result did.
+            artifacts={"sql": sql, "chart": figure, "chart_table": table_artifact(result)},
         )
 
 

@@ -155,7 +155,8 @@ def test_make_chart(
     assert figure["data"][0]["type"] == {"bar": "bar", "line": "scatter", "pie": "pie"}[chart_type]
     assert figure["layout"]["title"]["text"] == "Revenue"
     assert "template" not in figure["layout"]
-    assert out.artifacts["table"]["row_count"] >= 2
+    assert out.artifacts["chart_table"]["row_count"] >= 2
+    assert "table" not in out.artifacts  # the chart's data never replaces a query result
 
 
 def test_make_chart_histogram_without_y(registry: ToolRegistry, ctx: ToolContext) -> None:
@@ -166,6 +167,9 @@ def test_make_chart_histogram_without_y(registry: ToolRegistry, ctx: ToolContext
     )
     assert out.ok, out.content
     assert out.artifacts["chart"]["data"][0]["type"] == "histogram"
+    # Charts may plot more rows than the SQL row limit (1,000): all 4,000 orders here.
+    assert out.artifacts["chart_table"]["row_count"] == 4000
+    assert out.artifacts["chart_table"]["truncated"] is False
 
 
 def test_make_chart_unknown_column(registry: ToolRegistry, ctx: ToolContext) -> None:

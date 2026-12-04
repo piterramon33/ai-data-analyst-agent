@@ -56,6 +56,8 @@ class Artifacts:
             self.stdout = artifacts["stdout"]
         if artifacts.get("table") is not None:
             self.table = artifacts["table"]
+        elif artifacts.get("chart_table") is not None and self.table is None:
+            self.table = artifacts["chart_table"]
         if artifacts.get("chart") is not None:
             self.chart = artifacts["chart"]
 
