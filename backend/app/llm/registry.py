@@ -7,6 +7,7 @@ when that provider is selected. Extensions (for example a Pro package) can call
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from importlib import import_module
 
@@ -47,3 +48,32 @@ def get_provider(settings: Settings, name: str | None = None) -> LLMProvider:
     module_name, class_name = target.split(":")
     cls = getattr(import_module(module_name), class_name)
     return cls.from_settings(settings)
+
+
+# Providers that need a key, the setting that holds it and the env vars the SDK reads.
+_KEYS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "anthropic": ("anthropic_api_key", ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")),
+    "openai": ("openai_api_key", ("OPENAI_API_KEY",)),
+    "gemini": ("gemini_api_key", ("GEMINI_API_KEY", "GOOGLE_API_KEY")),
+}
+
+
+def resolve_provider(settings: Settings) -> tuple[LLMProvider, str | None]:
+    """Build the configured provider. If its API key is missing (or it fails to start)
+    and LLM_FALLBACK_TO_FAKE is on, use the offline fake provider and return a notice
+    that the UI shows, so a demo never pretends to be a real model."""
+    name = settings.llm_provider
+    if name in _KEYS:
+        attr, env_vars = _KEYS[name]
+        has_key = bool(getattr(settings, attr)) or any(os.environ.get(v) for v in env_vars)
+        if not has_key and settings.llm_fallback_to_fake:
+            return get_provider(settings, "fake"), (
+                f"No {env_vars[0]} is set, so the offline demo provider is answering with "
+                f"scripted analyses. Set {env_vars[0]} for real answers from {name}."
+            )
+    try:
+        return get_provider(settings), None
+    except LLMError as exc:
+        if not settings.llm_fallback_to_fake:
+            raise
+        return get_provider(settings, "fake"), f"{exc} Using the offline demo provider instead."
