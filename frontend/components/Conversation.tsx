@@ -42,7 +42,7 @@ export function Conversation({
   }
 
   return (
-    <section className="flex h-[85vh] flex-col border-t border-rule lg:h-auto lg:min-h-0 lg:border-t-0" aria-label="Conversation">
+    <section className="flex h-[85vh] flex-col border-t border-rule lg:order-1 lg:h-auto lg:min-h-0 lg:border-t-0" aria-label="Conversation">
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-6">
         {turns.length === 0 ? (
           <EmptyState

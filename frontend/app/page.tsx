@@ -120,7 +120,7 @@ export default function Home() {
           </div>
         </main>
       ) : (
-        <main className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[17rem_minmax(22rem,1fr)_minmax(0,1.15fr)] lg:overflow-hidden">
+        <main className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(22rem,1fr)_minmax(0,1.15fr)_17rem] lg:overflow-hidden">
           <SourcePanel
             sources={sources}
             activeId={activeId}

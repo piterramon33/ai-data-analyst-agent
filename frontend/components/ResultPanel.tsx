@@ -14,7 +14,7 @@ export function ResultPanel({ turn }: { turn: Turn | null }) {
   if (!turn) {
     return (
       <section
-        className="flex min-h-[30vh] flex-col items-start justify-center border-t border-rule bg-sheet px-10 lg:min-h-0 lg:border-t-0 lg:border-l"
+        className="flex min-h-[30vh] flex-col items-start justify-center border-t border-rule bg-sheet px-10 lg:order-2 lg:min-h-0 lg:border-t-0 lg:border-l"
         aria-label="Results"
       >
         <p className="max-w-sm text-sm text-graphite">
@@ -36,7 +36,7 @@ export function ResultPanel({ turn }: { turn: Turn | null }) {
   const current = tabs.find((t) => t.id === tab && t.available) ? tab : "answer";
 
   return (
-    <section className="flex min-h-[70vh] flex-col border-t border-rule bg-sheet lg:min-h-0 lg:border-t-0 lg:border-l" aria-label="Results">
+    <section className="flex min-h-[70vh] flex-col border-t border-rule bg-sheet lg:order-2 lg:min-h-0 lg:border-t-0 lg:border-l" aria-label="Results">
       <div role="tablist" aria-label="Result views" className="flex gap-1 border-b border-rule px-4 pt-3">
         {tabs.map((t) => (
           <button

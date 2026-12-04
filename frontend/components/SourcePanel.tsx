@@ -82,7 +82,7 @@ export function SourcePanel({
   const locked = disabled || busy !== null;
 
   return (
-    <aside className="flex flex-col border-rule pb-4 lg:min-h-0 lg:pb-0 bg-paper lg:border-r" aria-label="Data sources">
+    <aside className="flex flex-col border-rule bg-paper pb-4 lg:order-3 lg:min-h-0 lg:border-l lg:pb-0" aria-label="Data sources">
       <div className="px-5 pt-5 pb-3">
         <h2 className="text-[0.95rem] font-semibold">Your data</h2>
         <p className="mt-0.5 text-xs text-graphite">
