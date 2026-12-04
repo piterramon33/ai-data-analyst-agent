@@ -46,8 +46,13 @@ def get_provider(settings: Settings, name: str | None = None) -> LLMProvider:
             f"Unknown LLM provider {key!r}. Available: {', '.join(available_providers())}"
         )
     module_name, class_name = target.split(":")
-    cls = getattr(import_module(module_name), class_name)
-    return cls.from_settings(settings)
+    try:
+        cls = getattr(import_module(module_name), class_name)
+        return cls.from_settings(settings)
+    except LLMError:
+        raise
+    except Exception as exc:  # missing SDK, missing credentials, bad options
+        raise LLMError(f"Could not start the {key} provider: {exc}") from exc
 
 
 # Providers that need a key, the setting that holds it and the env vars the SDK reads.
