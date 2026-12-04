@@ -259,6 +259,9 @@ class RunPython(Tool):
 
 ChartType = Literal["bar", "line", "area", "scatter", "pie", "histogram", "box"]
 
+# Series colours, matched to the UI. plotly.express writes them into each trace.
+CHART_COLORS = ["#1d4e89", "#d08c1f", "#2f6b55", "#a2463a", "#6a5a9e", "#3f8fa3", "#7d8b3a"]
+
 
 class MakeChartArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -295,7 +298,10 @@ class MakeChart(Tool):
             )
         if args.chart_type not in {"histogram", "box"} and not args.y:
             raise ToolError(f"A {args.chart_type} chart needs a y column.")
-        kwargs: dict[str, Any] = {"title": args.title or None}
+        kwargs: dict[str, Any] = {
+            "title": args.title or None,
+            "color_discrete_sequence": CHART_COLORS,
+        }
         if args.color:
             kwargs["color"] = args.color
         kind = args.chart_type
