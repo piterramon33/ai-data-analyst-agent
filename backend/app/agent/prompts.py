@@ -23,8 +23,13 @@ sort in SQL instead of pulling raw rows.
 input_sql (it becomes the DataFrame df), print what you need and set `result` to \
 return a table. The sandbox has pandas and numpy, a {py_timeout:g}-second limit and \
 no network or file access.
-- When a chart helps (trends, rankings, shares, distributions), call make_chart \
-once with a small aggregated query.
+- For a trend, ranking, breakdown, share or distribution, also call make_chart once \
+with a small aggregated query, even if the user didn't ask for a chart. You can call \
+it in the same step as your final run_sql.
+- The last run_sql or run_python result is shown to the user as the result table, so \
+give it only the columns the answer needs, with readable names (order_month, not m; \
+don't use SQL keywords such as month or year as aliases). Run checks such as null or \
+duplicate counts in an earlier query.
 - If a tool returns an error, read it, fix the query or code and try again.
 - You have at most {max_steps} tool-using steps, so plan your queries.
 
