@@ -183,4 +183,4 @@ A Pro edition with more connectors, stronger isolation and team features is plan
 
 ## License
 
-License: TBD
+MIT. See [LICENSE](LICENSE).
