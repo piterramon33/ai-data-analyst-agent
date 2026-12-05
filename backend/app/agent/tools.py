@@ -289,6 +289,7 @@ class MakeChart(Tool):
 
     def run(self, args: MakeChartArgs, ctx: ToolContext) -> ToolOutput:
         import plotly.express as px
+        from pandas.api.types import is_string_dtype
 
         sql, result = run_guarded_query(
             ctx, args.sql, max(ctx.settings.sql_row_limit, CHART_ROW_LIMIT)
@@ -321,6 +322,10 @@ class MakeChart(Tool):
             if kind == "line":
                 kwargs["markers"] = True
             fig = plot(frame, x=args.x, y=args.y, **kwargs)
+            if is_string_dtype(frame[args.x]):
+                # Text such as "2025-01" would otherwise be read as dates by Plotly and
+                # get day-level ticks; keep the values exactly as the query returned them.
+                fig.update_xaxes(type="category")
         fig.update_layout(template="plotly_white", margin={"l": 40, "r": 20, "t": 60, "b": 40})
         figure = json.loads(fig.to_json())
         figure["layout"].pop("template", None)  # the UI applies its own theme

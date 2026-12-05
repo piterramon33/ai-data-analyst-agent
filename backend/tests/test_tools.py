@@ -159,6 +159,20 @@ def test_make_chart(
     assert "table" not in out.artifacts  # the chart's data never replaces a query result
 
 
+def test_make_chart_keeps_text_months_as_categories(
+    registry: ToolRegistry, ctx: ToolContext
+) -> None:
+    sql = (
+        "SELECT strftime(order_date, '%Y-%m') AS order_month, SUM(revenue) AS revenue "
+        "FROM orders GROUP BY 1 ORDER BY 1"
+    )
+    out = registry.call(
+        "make_chart", {"sql": sql, "chart_type": "line", "x": "order_month", "y": "revenue"}, ctx
+    )
+    assert out.ok, out.content
+    assert out.artifacts["chart"]["layout"]["xaxis"]["type"] == "category"
+
+
 def test_make_chart_histogram_without_y(registry: ToolRegistry, ctx: ToolContext) -> None:
     out = registry.call(
         "make_chart",
