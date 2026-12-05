@@ -175,7 +175,7 @@ This is a single-user tool for your own machine or for use behind your own acces
 - **No authentication.** Anyone who can reach the API can upload data, connect databases and spend your model credits. Put it behind your own auth or keep it on localhost.
 - **Prompt injection.** Text inside your data reaches the model. The tools are read-only, so the worst case is a misleading answer or extra queries against the data you connected, not a change to it.
 - **Storage.** Uploaded files and their DuckDB copies stay under `DATA_DIR` until you remove the source. They are not encrypted.
-- **Not verified live.** The Postgres connector and the Anthropic, OpenAI, Gemini and Ollama adapters have unit tests for their translation code, but the test suite does not exercise them against live services.
+- **Live checks.** The Anthropic adapter was run against the live API with `claude-sonnet-5-5`: the sample questions, a follow-up and a CSV upload, streamed in the browser. The Postgres connector and the OpenAI, Gemini and Ollama adapters have unit tests for their translation code but have not been run against live services.
 
 ## Pro version
 
