@@ -119,6 +119,12 @@ def parse_anthropic_response(response: Any) -> LLMResponse:
     if calls and stop == "end_turn":
         stop = "tool_use"
     usage = getattr(response, "usage", None)
+    # With prompt caching, input_tokens only counts the uncached tail; cached reads and
+    # cache writes are reported separately. Add them so the figure is the real input size.
+    input_tokens = sum(
+        getattr(usage, key, 0) or 0
+        for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    )
     return LLMResponse(
         text="\n\n".join(t for t in texts if t).strip(),
         tool_calls=calls,
@@ -126,7 +132,7 @@ def parse_anthropic_response(response: Any) -> LLMResponse:
         thinking="\n\n".join(thoughts).strip(),
         raw=[_block_to_dict(b) for b in response.content],
         usage={
-            "input_tokens": getattr(usage, "input_tokens", 0) or 0,
+            "input_tokens": input_tokens,
             "output_tokens": getattr(usage, "output_tokens", 0) or 0,
         },
         model=getattr(response, "model", "") or "",

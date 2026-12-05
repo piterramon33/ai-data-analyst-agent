@@ -168,6 +168,17 @@ def test_parse_anthropic_response() -> None:
     assert parsed.raw[0]["type"] == "thinking"
 
 
+def test_anthropic_usage_counts_cached_input() -> None:
+    usage = SimpleNamespace(
+        input_tokens=8,
+        cache_creation_input_tokens=1200,
+        cache_read_input_tokens=3000,
+        output_tokens=50,
+    )
+    response = SimpleNamespace(content=[], stop_reason="end_turn", usage=usage, model="m")
+    assert parse_anthropic_response(response).usage == {"input_tokens": 4208, "output_tokens": 50}
+
+
 @pytest.mark.parametrize(
     ("api_stop", "expected"),
     [
