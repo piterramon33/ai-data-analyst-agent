@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 16000
     # Use the offline fake provider (with a visible notice) when the key is missing.
     llm_fallback_to_fake: bool = True
+    # SDK retries (with backoff) on dropped connections, 429 and 5xx. Raise on flaky networks.
+    llm_max_retries: int = Field(default=4, ge=0, le=10)
     anthropic_api_key: str = ""
     anthropic_effort: str = "medium"
     anthropic_refusal_fallback: str = "default"

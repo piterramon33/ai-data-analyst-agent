@@ -74,6 +74,15 @@ def test_llm_model_overrides_the_default(tmp_path: Path) -> None:
     assert provider.model == "claude-opus-5-5"
 
 
+@pytest.mark.parametrize(
+    ("name", "key_field"), [("anthropic", "anthropic_api_key"), ("openai", "openai_api_key")]
+)
+def test_llm_max_retries_reaches_the_sdk_client(tmp_path: Path, name: str, key_field: str) -> None:
+    settings = make_settings(tmp_path, llm_provider=name, llm_max_retries=6, **{key_field: "k"})
+    provider = get_provider(settings)
+    assert provider._client.max_retries == 6  # type: ignore[attr-defined]
+
+
 def test_missing_key_falls_back_to_fake_with_a_notice(tmp_path: Path) -> None:
     provider, notice = resolve_provider(make_settings(tmp_path, llm_provider="anthropic"))
     assert provider.name == "fake"

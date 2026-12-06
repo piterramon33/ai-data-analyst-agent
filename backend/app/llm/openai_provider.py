@@ -80,18 +80,27 @@ class OpenAIProvider(LLMProvider):
     name = "openai"
     default_model = "gpt-5"
 
-    def __init__(self, model: str | None = None, *, api_key: str | None = None) -> None:
+    def __init__(
+        self, model: str | None = None, *, api_key: str | None = None, max_retries: int = 4
+    ) -> None:
         super().__init__(model)
         try:
             import openai
         except ImportError as exc:  # pragma: no cover
             raise LLMError("The 'openai' package is not installed.") from exc
         self._openai = openai
-        self._client = openai.AsyncOpenAI(api_key=api_key) if api_key else openai.AsyncOpenAI()
+        client_options: dict[str, Any] = {"max_retries": max_retries}
+        if api_key:
+            client_options["api_key"] = api_key
+        self._client = openai.AsyncOpenAI(**client_options)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> OpenAIProvider:
-        return cls(settings.llm_model or None, api_key=settings.openai_api_key or None)
+        return cls(
+            settings.llm_model or None,
+            api_key=settings.openai_api_key or None,
+            max_retries=settings.llm_max_retries,
+        )
 
     async def complete(
         self, *, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int

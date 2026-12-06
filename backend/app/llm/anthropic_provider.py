@@ -150,6 +150,7 @@ class AnthropicProvider(LLMProvider):
         api_key: str | None = None,
         effort: str = "medium",
         refusal_fallback: str = "default",
+        max_retries: int = 4,
     ) -> None:
         super().__init__(model)
         try:
@@ -158,9 +159,10 @@ class AnthropicProvider(LLMProvider):
             raise LLMError("The 'anthropic' package is not installed.") from exc
         self._anthropic = anthropic
         # Without an explicit key the SDK resolves credentials from the environment.
-        self._client = (
-            anthropic.AsyncAnthropic(api_key=api_key) if api_key else anthropic.AsyncAnthropic()
-        )
+        client_options: dict[str, Any] = {"max_retries": max_retries}
+        if api_key:
+            client_options["api_key"] = api_key
+        self._client = anthropic.AsyncAnthropic(**client_options)
         self.effort = effort
         self.refusal_fallback = refusal_fallback.strip().lower()
 
@@ -171,6 +173,7 @@ class AnthropicProvider(LLMProvider):
             api_key=settings.anthropic_api_key or None,
             effort=settings.anthropic_effort,
             refusal_fallback=settings.anthropic_refusal_fallback,
+            max_retries=settings.llm_max_retries,
         )
 
     def _request(
@@ -209,7 +212,10 @@ class AnthropicProvider(LLMProvider):
         except a.APIStatusError as exc:
             raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
         except a.APIConnectionError as exc:
-            raise LLMError("Could not reach the Anthropic API.") from exc
+            raise LLMError(
+                "Could not reach the Anthropic API, even after retrying. Check the network "
+                "connection and ask again."
+            ) from exc
         return parse_anthropic_response(response)
 
     async def stream(
