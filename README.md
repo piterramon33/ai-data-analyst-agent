@@ -85,6 +85,7 @@ The backend reads `.env` from the repository root (or `backend/.env`).
 | `LLM_PROVIDER` | `anthropic` | `anthropic`, `openai`, `gemini`, `ollama` or `fake` |
 | `LLM_MODEL` | empty | Model ID. Empty uses the provider's default (`claude-sonnet-5-5` for Anthropic) |
 | `LLM_FALLBACK_TO_FAKE` | `true` | If the provider's key is missing, use the offline fake provider and show a notice |
+| `LLM_MAX_RETRIES` | `4` | Retries with backoff when the API connection drops or returns 429/5xx (Anthropic, OpenAI) |
 | `ANTHROPIC_API_KEY` | empty | Anthropic key |
 | `OPENAI_API_KEY` | empty | OpenAI key |
 | `GEMINI_API_KEY` | empty | Google Gemini key |
