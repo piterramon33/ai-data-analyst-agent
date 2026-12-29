@@ -180,7 +180,7 @@ This is a single-user tool for your own machine or for use behind your own acces
 
 ## Pro version
 
-A Pro edition with more connectors, stronger isolation and team features is planned. [Learn more](https://example.com/ai-data-analyst-pro) (placeholder link).
+A paid Pro edition with team sign-in, saved conversations, dashboards and exports is in preparation.
 
 ## License
 
