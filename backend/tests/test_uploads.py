@@ -72,3 +72,29 @@ def test_windows_1252_csv_keeps_its_accents(uploads: SourceManager) -> None:
     source = uploads.add_upload([("ventas.csv", text.encode("cp1252"))])
     assert columns(source) == [["a\u00f1o", "ciudad", "precio \u20ac"]]
     assert rows(source) == [[2025, "C\u00f3rdoba", 10]]
+
+
+@pytest.mark.parametrize("tables", [[], ["orders"]])
+def test_sample_left_incomplete_by_a_cut_off_start_is_rebuilt(
+    tmp_path: Path, uploads: SourceManager, tables: list[str]
+) -> None:
+    path = tmp_path / "sources" / "sample.duckdb"
+    path.parent.mkdir(parents=True)
+    with duckdb.connect(str(path)) as conn:
+        for table in tables:
+            conn.execute(f"CREATE TABLE {table} (x INTEGER)")
+    sample = uploads.load_sample()
+    assert sample.table_names() == ["customers", "orders", "products"]
+    assert all(t.row_count for t in sample.tables())
+
+
+def test_a_cut_off_build_leaves_nothing_under_the_final_name(
+    tmp_path: Path, uploads: SourceManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cut_off(path: Path) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("app.data.sources._read_tabular", cut_off)
+    with pytest.raises(KeyboardInterrupt):
+        uploads.load_sample()
+    assert not (tmp_path / "sources" / "sample.duckdb").exists()

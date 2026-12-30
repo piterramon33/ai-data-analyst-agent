@@ -214,7 +214,12 @@ class DuckDBSource(DataSource):
         """Load CSV/TSV/XLSX files into a new DuckDB file, then open it read-only."""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         used: set[str] = set()
-        writer = duckdb.connect(str(db_path))
+        # Build next to the final path and rename at the end, so a start or upload that is
+        # cut off never leaves a half-filled database under the final name.
+        building = db_path.with_name(f"{db_path.stem}.partial{db_path.suffix}")
+        building.unlink(missing_ok=True)
+        building.with_name(f"{building.name}.wal").unlink(missing_ok=True)
+        writer = duckdb.connect(str(building))
         try:
             for path in files:
                 for table, frame in _read_tabular(path):
@@ -229,15 +234,16 @@ class DuckDBSource(DataSource):
                     writer.unregister("_incoming")
         except Exception as exc:  # parsers raise many types (csv.Error, BadZipFile, ...)
             writer.close()
-            db_path.unlink(missing_ok=True)
+            building.unlink(missing_ok=True)
             if isinstance(exc, DataSourceError):
                 raise
             detail = str(exc) or type(exc).__name__
             raise DataSourceError(f"Could not read {path.name}: {detail}") from exc
         writer.close()
         if not used:
-            db_path.unlink(missing_ok=True)
+            building.unlink(missing_ok=True)
             raise DataSourceError("No tables were found in the uploaded file(s).")
+        building.replace(db_path)
         return cls(source_id, label, db_path)
 
     def list_tables(self) -> list[TableInfo]:

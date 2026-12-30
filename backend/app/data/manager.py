@@ -77,9 +77,13 @@ class SourceManager:
         db_path = self.data_dir / "sources" / "sample.duckdb"
         if db_path.exists():
             try:
-                return self._add(DuckDBSource(SAMPLE_ID, SAMPLE_LABEL, db_path))
+                source = DuckDBSource(SAMPLE_ID, SAMPLE_LABEL, db_path)
+                if {Path(f).stem for f in SAMPLE_FILES} <= set(source.table_names()):
+                    return self._add(source)
+                source.close()  # incomplete: an earlier first start was cut off
             except DataSourceError:
-                db_path.unlink(missing_ok=True)
+                pass
+            db_path.unlink(missing_ok=True)
         folder = Path(self.settings.sample_data_dir) / "ecommerce"
         files = [folder / name for name in SAMPLE_FILES]
         missing = [f.name for f in files if not f.exists()]
