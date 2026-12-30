@@ -293,7 +293,10 @@ def _read_tabular(path: Path) -> list[tuple[str, pd.DataFrame]]:
     stem = safe_identifier(path.stem)
     if suffix in {".csv", ".tsv", ".txt"}:
         sep = "\t" if suffix == ".tsv" else None
-        frame = pd.read_csv(path, sep=sep, engine="python", encoding_errors="replace")
+        # utf-8-sig drops the BOM that Excel puts at the start of "CSV UTF-8" files.
+        frame = pd.read_csv(
+            path, sep=sep, engine="python", encoding="utf-8-sig", encoding_errors="replace"
+        )
         return [(stem, _clean_columns(frame))]
     if suffix in {".xlsx", ".xlsm", ".xls"}:
         sheets = pd.read_excel(path, sheet_name=None)

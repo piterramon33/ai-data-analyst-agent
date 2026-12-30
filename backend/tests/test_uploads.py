@@ -38,3 +38,9 @@ def test_files_with_similar_names_do_not_overwrite_each_other(
 ) -> None:
     source = uploads.add_upload([(first, b"x,y\n1,2\n"), (second, b"n,m\nana,1\n")])
     assert sorted(columns(source)) == [["n", "m"], ["x", "y"]]
+
+
+def test_bom_is_not_part_of_the_first_column_name(uploads: SourceManager) -> None:
+    source = uploads.add_upload([("sales.csv", "\ufeffproducto,monto\nT\u00e9,10\n".encode())])
+    assert columns(source) == [["producto", "monto"]]
+    assert rows(source) == [["T\u00e9", 10]]
