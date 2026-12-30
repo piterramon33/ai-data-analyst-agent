@@ -44,3 +44,24 @@ def test_bom_is_not_part_of_the_first_column_name(uploads: SourceManager) -> Non
     source = uploads.add_upload([("sales.csv", "\ufeffproducto,monto\nT\u00e9,10\n".encode())])
     assert columns(source) == [["producto", "monto"]]
     assert rows(source) == [["T\u00e9", 10]]
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "expected"),
+    [
+        ("names.csv", b"nombre\nana\nbeto\ncarla\nana maria\n", ["nombre"]),
+        ("comma.csv", b"a,b\n1,2\n", ["a", "b"]),
+        ("semicolon.csv", b'"a, total";b;c\n1;2;3\n', ["a, total", "b", "c"]),
+        ("pipe.csv", b"a|b\n1|2\n", ["a", "b"]),
+        ("tabs.txt", b"a\tb\n1\t2\n", ["a", "b"]),
+        ("tabs.tsv", b"a\tb\n1\t2\n", ["a", "b"]),
+        ("spaces.txt", b"a  b\n1  2\n30 4\n", ["a", "b"]),
+        ("lines.txt", b"note\nfirst line here\nsecond\n", ["note"]),
+    ],
+)
+def test_separator_is_never_a_letter(
+    uploads: SourceManager, name: str, content: bytes, expected: list[str]
+) -> None:
+    source = uploads.add_upload([(name, content)])
+    assert columns(source) == [expected]
+    assert source.tables()[0].row_count == len(content.splitlines()) - 1

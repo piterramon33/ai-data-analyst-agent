@@ -16,8 +16,10 @@ rewriting the SQL, and a ``truncated`` flag reports when rows were cut off.
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import decimal
+import io
 import math
 import re
 import sqlite3
@@ -288,11 +290,32 @@ class DuckDBSource(DataSource):
             self._conn.close()
 
 
+def _separator(text: str, suffix: str) -> str:
+    """The separator that splits the header row into the most columns, or "," when none
+    does: a file with one column. (Guessing from the text alone can pick a letter.)"""
+
+    def width(sep: str) -> int:
+        reader = csv.reader(io.StringIO(text, newline=""), delimiter=sep)
+        try:
+            return len(next((row for row in reader if any(row)), []))
+        except csv.Error:
+            return 0
+
+    best = max((",", ";", "\t", "|"), key=width)
+    if width(best) <= 1 and suffix == ".txt":  # text tables aligned with spaces
+        widths = {len(line.split()) for line in text.splitlines()[:50] if line.strip()}
+        if len(widths) == 1 and widths.pop() > 1:
+            return r"\s+"
+    return best
+
+
 def _read_tabular(path: Path) -> list[tuple[str, pd.DataFrame]]:
     suffix = path.suffix.lower()
     stem = safe_identifier(path.stem)
     if suffix in {".csv", ".tsv", ".txt"}:
-        sep = "\t" if suffix == ".tsv" else None
+        with path.open("rb") as handle:
+            start = handle.read(65536).decode("utf-8-sig", errors="replace")
+        sep = "\t" if suffix == ".tsv" else _separator(start, suffix)
         # utf-8-sig drops the BOM that Excel puts at the start of "CSV UTF-8" files.
         frame = pd.read_csv(
             path, sep=sep, engine="python", encoding="utf-8-sig", encoding_errors="replace"
