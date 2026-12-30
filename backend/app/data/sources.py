@@ -290,6 +290,16 @@ class DuckDBSource(DataSource):
             self._conn.close()
 
 
+def _encoding(data: bytes) -> str:
+    """UTF-8, without the BOM that Excel puts at the start of "CSV UTF-8" files. Anything
+    else is read as Windows-1252: Excel's plain "CSV" in most Western languages."""
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "cp1252"
+    return "utf-8-sig"
+
+
 def _separator(text: str, suffix: str) -> str:
     """The separator that splits the header row into the most columns, or "," when none
     does: a file with one column. (Guessing from the text alone can pick a letter.)"""
@@ -313,12 +323,12 @@ def _read_tabular(path: Path) -> list[tuple[str, pd.DataFrame]]:
     suffix = path.suffix.lower()
     stem = safe_identifier(path.stem)
     if suffix in {".csv", ".tsv", ".txt"}:
-        with path.open("rb") as handle:
-            start = handle.read(65536).decode("utf-8-sig", errors="replace")
+        data = path.read_bytes()
+        encoding = _encoding(data)
+        start = data[:65536].decode(encoding, errors="replace")
         sep = "\t" if suffix == ".tsv" else _separator(start, suffix)
-        # utf-8-sig drops the BOM that Excel puts at the start of "CSV UTF-8" files.
         frame = pd.read_csv(
-            path, sep=sep, engine="python", encoding="utf-8-sig", encoding_errors="replace"
+            path, sep=sep, engine="python", encoding=encoding, encoding_errors="replace"
         )
         return [(stem, _clean_columns(frame))]
     if suffix in {".xlsx", ".xlsm", ".xls"}:

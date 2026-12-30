@@ -65,3 +65,10 @@ def test_separator_is_never_a_letter(
     source = uploads.add_upload([(name, content)])
     assert columns(source) == [expected]
     assert source.tables()[0].row_count == len(content.splitlines()) - 1
+
+
+def test_windows_1252_csv_keeps_its_accents(uploads: SourceManager) -> None:
+    text = "a\u00f1o;ciudad;precio \u20ac\n2025;C\u00f3rdoba;10\n"
+    source = uploads.add_upload([("ventas.csv", text.encode("cp1252"))])
+    assert columns(source) == [["a\u00f1o", "ciudad", "precio \u20ac"]]
+    assert rows(source) == [[2025, "C\u00f3rdoba", 10]]
