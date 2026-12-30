@@ -109,6 +109,10 @@ class SourceManager:
                     )
                 safe = re.sub(r"[^0-9A-Za-z._-]+", "_", name) or f"file{suffix}"
                 path = folder / safe
+                n = 2
+                while path.exists():  # another file of this upload already has this name
+                    path = folder / f"{Path(safe).stem}_{n}{suffix}"
+                    n += 1
                 path.write_bytes(content)
                 saved.append(path)
             label = ", ".join(Path(f).name for f, _ in files)
