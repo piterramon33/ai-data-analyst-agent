@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import io
 from collections.abc import Iterator
 from pathlib import Path
 
 import duckdb
+import openpyxl
 import pytest
 
 from app.data.manager import SourceManager
@@ -72,6 +75,54 @@ def test_windows_1252_csv_keeps_its_accents(uploads: SourceManager) -> None:
     source = uploads.add_upload([("ventas.csv", text.encode("cp1252"))])
     assert columns(source) == [["a\u00f1o", "ciudad", "precio \u20ac"]]
     assert rows(source) == [[2025, "C\u00f3rdoba", 10]]
+
+
+def test_codes_keep_their_leading_zeros_in_csv(uploads: SourceManager) -> None:
+    text = (
+        "cp,sku,branch,n,price,discount\n"
+        '00123,"007", 01,1,10.5,0.25\n'
+        "04567,120,,0,0.5,0\n"
+        "90210,300,12,20,7,0.1\n"
+    )
+    source = uploads.add_upload([("codes.csv", text.encode())])
+    assert rows(source) == [
+        ["00123", "007", "01", 1, 10.5, 0.25],
+        ["04567", "120", None, 0, 0.5, 0],
+        ["90210", "300", "12", 20, 7, 0.1],
+    ]
+
+
+def test_codes_keep_their_leading_zeros_in_excel(uploads: SourceManager) -> None:
+    book = openpyxl.Workbook()
+    for row in (["cp", "n", "day"], ["00123", 1, dt.date(2025, 1, 2)], [4567, 2, None]):
+        book.active.append(row)
+    content = io.BytesIO()
+    book.save(content)
+    source = uploads.add_upload([("codes.xlsx", content.getvalue())])
+    table = source.tables()[0].name
+    result = source.execute(
+        f"SELECT cp, n, strftime(day, '%Y-%m-%d') FROM \"{table}\"", limit=9, timeout=20
+    )
+    assert result.rows == [["00123", 1, "2025-01-02"], ["4567", 2, None]]
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("A,a,a_2,A", ["A", "a_3", "a_2", "A.1"]),
+        ("x,X,x_2,X_2", ["x", "X_3", "x_2", "X_2_2"]),
+        ("column_2,,b", ["column_2", "column_2_2", "b"]),
+        ("a,b,c", ["a", "b", "c"]),
+    ],
+)
+def test_repeated_column_names_are_numbered(
+    uploads: SourceManager, header: str, expected: list[str]
+) -> None:
+    values = list(range(1, len(expected) + 1))
+    content = f"{header}\n{','.join(map(str, values))}\n".encode()
+    source = uploads.add_upload([("dup.csv", content)])
+    assert columns(source) == [expected]
+    assert rows(source) == [values]
 
 
 @pytest.mark.parametrize("tables", [[], ["orders"]])

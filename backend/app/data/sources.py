@@ -28,6 +28,7 @@ import time
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -333,36 +334,64 @@ def _read_tabular(path: Path) -> list[tuple[str, pd.DataFrame]]:
         encoding = _encoding(data)
         start = data[:65536].decode(encoding, errors="replace")
         sep = "\t" if suffix == ".tsv" else _separator(start, suffix)
-        frame = pd.read_csv(
-            path, sep=sep, engine="python", encoding=encoding, encoding_errors="replace"
+        read = partial(
+            pd.read_csv,
+            path,
+            sep=sep,
+            engine="python",
+            encoding=encoding,
+            encoding_errors="replace",
         )
+        frame = read()
+        if re.search(rb"(?<![\w.:/-])0[0-9]", data):  # skip the second read when it can't matter
+            _keep_codes(frame, read(dtype=str))
         return [(stem, _clean_columns(frame))]
     if suffix in {".xlsx", ".xlsm", ".xls"}:
-        sheets = pd.read_excel(path, sheet_name=None)
         out = []
-        for sheet, frame in sheets.items():
-            if frame.empty and len(frame.columns) == 0:
-                continue
-            name = stem if len(sheets) == 1 else f"{stem}_{safe_identifier(str(sheet), 'sheet')}"
-            out.append((name, _clean_columns(frame)))
+        with pd.ExcelFile(path) as book:
+            for sheet in book.sheet_names:
+                frame = pd.read_excel(book, sheet_name=sheet)
+                if frame.empty and len(frame.columns) == 0:
+                    continue
+                _keep_codes(frame, pd.read_excel(book, sheet_name=sheet, dtype=str))
+                name = stem
+                if len(book.sheet_names) > 1:
+                    name = f"{stem}_{safe_identifier(str(sheet), 'sheet')}"
+                out.append((name, _clean_columns(frame)))
         return out
     raise ValueError(f"Unsupported file type {suffix!r}; use .csv, .tsv or .xlsx.")
 
 
+def _keep_codes(frame: pd.DataFrame, texts: pd.DataFrame) -> None:
+    """Put back, as text, number columns that hold codes such as postal code 00123: as
+    numbers they lose their leading zeros. ``texts`` is the same table read as text."""
+    for col in frame.columns:
+        if pd.api.types.is_numeric_dtype(frame[col]):
+            values = texts[col].dropna().astype(str).str.strip()
+            if values.str.fullmatch(r"0[0-9]+").any():
+                frame[col] = texts[col].str.strip().array
+
+
 def _clean_columns(frame: pd.DataFrame) -> pd.DataFrame:
-    seen: dict[str, int] = {}
-    cols = []
+    """Give every column a name that is unique for SQL, which ignores upper/lower case."""
+    names = []
     for i, col in enumerate(frame.columns):
-        name = str(col).strip() or f"column_{i + 1}"
-        if name.lower().startswith("unnamed:"):
+        name = str(col).strip()
+        if not name or name.lower().startswith("unnamed:"):
             name = f"column_{i + 1}"
-        key = name.lower()
-        if key in seen:
-            seen[key] += 1
-            name = f"{name}_{seen[key]}"
-        else:
-            seen[key] = 1
-        cols.append(name)
+        names.append(name)
+    taken = {name.lower() for name in names}
+    used: set[str] = set()
+    cols = []
+    for name in names:
+        unique = name
+        n = 2
+        # The first column with a name keeps it; the others get the next free number.
+        while unique.lower() in used or (unique != name and unique.lower() in taken):
+            unique = f"{name}_{n}"
+            n += 1
+        used.add(unique.lower())
+        cols.append(unique)
     frame = frame.copy()
     frame.columns = cols
     # Parse ISO-looking date columns so date functions work on them.
